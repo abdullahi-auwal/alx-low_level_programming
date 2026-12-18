@@ -23,7 +23,7 @@ int hash_table_set(hash_table_t *ht, const char *key, const char *value)
 	if (value == NULL)
 		return (0);
 
-	index = key_index(key, ht->size);
+	index = key_index((unsigned const char *)key, ht->size);
 	tmp = ht->array[index];
 	while (tmp != NULL)
 	{
