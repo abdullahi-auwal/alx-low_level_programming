@@ -12,8 +12,9 @@
  */
 int hash_table_set(hash_table_t *ht, const char *key, const char *value)
 {
-	hash_node_t *node, *tmp;
+	hash_node_t *tmp;
 	unsigned long int index;
+	char *nval;
 
 	if (ht == NULL)
 		return (0);
@@ -22,32 +23,61 @@ int hash_table_set(hash_table_t *ht, const char *key, const char *value)
 	if (value == NULL)
 		return (0);
 
+	index = key_index(key, ht->size);
+	tmp = ht->array[index];
+	while (tmp != NULL)
+	{
+		if (strcmp(tmp->key, key) == 0)
+		{
+			nval = strdup(value);
+			if (nval == NULL)
+				return (0);
+			free(tmp->value);
+			tmp->value = nval;
+			return (1);
+		}
+		tmp = tmp->next;
+	}
+	if ((add_new_node(ht, key, value, index)) == 0)
+		return (0);
+	return (1);
+}
+
+/***
+ * add_new_node - add a new node to a bucket
+ * @ht: the table
+ * @key: the key
+ * @value: the value
+ * @index: the index of the bucket
+ *
+ * Return: 1 if successful, 0 otherwise
+ */
+int add_new_node(hash_table_t *ht, const char *key,
+		const char *value, unsigned long int index)
+{
+	hash_node_t *node, *tmp;
+
 	node = malloc(sizeof(hash_node_t));
 	if (node == NULL)
 		return (0);
-	node->key = strdup(key);
-	node->value = strdup(value);
-	node->next = NULL;
 
-	index = key_index((const unsigned char *)key, ht->size);
-	if (ht->array[index] == NULL)
+	node->key = strdup(key);
+	if (node->key == NULL)
 	{
-		ht->array[index] = node;
+		free(node);
+		return (0);
 	}
-	else
+	node->value = strdup(value);
+	if (node->value == NULL)
 	{
-		if (strcmp(ht->array[index]->key, node->key) == 0)
-		{
-			free(ht->array[index]->value);
-			ht->array[index]->value = node->value;
-			free(node->key);
-			free(node->value);
-			free(node);
-			return (1);
-		}
-		tmp = ht->array[index];
-		ht->array[index] = node;
-		node->next = tmp;
+		free(node->key);
+		free(node->value);
+		free(node);
+		return (0);
 	}
+
+	tmp = ht->array[index];
+	ht->array[index] = node;
+	node->next = tmp;
 	return (1);
 }
